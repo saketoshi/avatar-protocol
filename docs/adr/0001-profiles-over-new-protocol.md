@@ -1,32 +1,32 @@
-# ADR 0001: 新しい規格を作らず、既存規格の使い方を決める
+# ADR 0001: Define how to use existing standards instead of creating a new one
 
-- 状態: 提案（持ち主の確認待ち）
-- 日付: 2026-12-26
+- Status: proposed (waiting for the owner's review)
+- Date: 2026-12-26
 
-## 背景
+## Context
 
-計画書は、既存仕様で足りるなら新規格ではなくプロファイル（使い方の取り決め）を公開するよう求めている。[洗い出し](../research/GAP_ANALYSIS.md)では、必要な14件のうち、新しい項目が要るのは3件だった。
+The plan asks us to publish a profile (an agreement on usage) rather than a new standard if existing specifications are enough. In the [gap analysis](../research/GAP_ANALYSIS.md), 3 of the 14 needs required new fields.
 
-## 決定
+## Decision
 
-1. アバター同士は A2A 1.0、アバターからサービスへは MCP 2026-07-28 を使う。
-2. 独自に決めるのは、サービスの条件、招待、結果の記録の3種類の小さなデータだけにする。A2Aの拡張とMCPの `_meta` に載せ、対応しない相手とも通常の通信は続けられるようにする。
-3. 身元と委任はOAuth系を使い、独自のトークンや署名方式を作らない。
-4. WebMCPは人向け画面を作る段階まで、AP2は実際の支払いを検討する段階まで使わない。
-5. 運営者をまたぐ同一性は扱わない。
+1. Use A2A 1.0 between avatars, and MCP 2026-07-28 from avatar to service.
+2. Define only three small kinds of data ourselves: service terms, invitations and records of results. Carry them in A2A extensions and in MCP's `_meta`, so that normal communication still works with parties that do not support them.
+3. Use the OAuth family for identity and delegation, and create no token or signature scheme of our own.
+4. Do not use WebMCP until the stage of building screens for people, nor AP2 until the stage of considering actual payments.
+5. Do not deal with identity across operators.
 
-## 検討した他の案
+## Other options considered
 
-| 案 | 採らない理由 |
+| Option | Why not adopted |
 |---|---|
-| 独自の「アバター規格」 | 14件中11件が既存と重なる。保守の負担に見合わない |
-| 全部をMCPにする | MCPは道具を使う関係が前提で、対等な相手が断る、条件を相談する、を表す状態がない |
-| 全部をA2Aにする | ゲームや記事の提供元にもエージェントのふりをさせることになる。MCPの部品も使えない |
-| AAuthを今すぐ採用 | 方向は合うが、WG草案の初版が出たばかり |
-| Soul Protocolなどを丸ごと採用 | 人格の形式はGenomeの担当。普及も確認できない |
+| Our own "avatar standard" | 11 of 14 needs overlap with what exists. Not worth the maintenance burden |
+| Make everything MCP | MCP assumes a relationship of using tools; it has no states for an equal party declining or discussing terms |
+| Make everything A2A | It would force providers of games and articles to pretend to be agents. MCP components could not be used either |
+| Adopt AAuth right away | The direction fits, but the first version of the WG draft has only just come out |
+| Adopt Soul Protocol or similar as a whole | The personality format is Genome's responsibility. Adoption cannot be confirmed either |
 
-## 影響
+## Consequences
 
-- 規格の更新を追う必要がある。A2A 1.1、MCPのTasksとEvents、AAuthを、P1を始める前に見直す。
-- 拡張の識別子は草案用で、変わりうる。
-- 実装は、World と Runtime の試作インターフェースがそろうまで始めない。
+- We need to follow updates to the standards. A2A 1.1, MCP Tasks and Events, and AAuth are reviewed again before P1 starts.
+- The extension identifiers are for the draft and may change.
+- Implementation does not start until prototype interfaces for World and Runtime are both ready.

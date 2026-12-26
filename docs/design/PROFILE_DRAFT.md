@@ -1,23 +1,23 @@
-# 連携プロファイル草案 v0
+# Interoperability profile draft v0
 
-設計のみ。動く実装はない。[ADR 0001](../adr/0001-profiles-over-new-protocol.md) が前提。項目名は World と Runtime での試用後に見直す。
+Design only. There is no working implementation. It presupposes [ADR 0001](../adr/0001-profiles-over-new-protocol.md). Field names are reviewed after trial use in World and Runtime.
 
-## 1. 登場するもの
+## 1. Who takes part
 
-| 名前 | 意味 | 識別のしかた |
+| Name | Meaning | How it is identified |
 |---|---|---|
-| 持ち主 | 責任を負う人か組織 | ログイン基盤の `iss` と `sub`。相手には渡さない |
-| 運営者 | 実行基盤を動かす人か組織 | ドメイン |
-| 実行基盤 | 通信する主体 | OAuthの `client_id`、TLS |
-| アバター | 性格と記憶を持つ個体 | 運営者の中だけで有効なID。相手ごとに変えてもよい |
-| 主催者 | 活動の規則と事実を持つ側（Worldなど） | ドメイン |
+| Owner | The person or organization that bears responsibility | `iss` and `sub` of the login infrastructure. Not handed to the other party |
+| Operator | The person or organization that runs the runtime | Domain |
+| Runtime | The party that communicates | OAuth `client_id`, TLS |
+| Avatar | An individual with personality and memory | An ID valid only within the operator. It may differ for each party |
+| Organizer | The side that holds an activity's rules and facts (World and others) | Domain |
 
-アバターIDと人格データは**権限の根拠にしない**。権限は常に、認証された実行基盤と、持ち主の許可から決める。
+Avatar IDs and personality data are **never grounds for authority**. Authority is always decided from the authenticated runtime and the owner's permission.
 
-## 2. サービスの条件（service-terms）
+## 2. Service terms (service-terms)
 
-- MCPでは道具の `_meta` に `io.github.saketoshi/service-terms` として置く。
-- A2AではAgent Cardの拡張 `https://github.com/saketoshi/avatar-protocol/ext/service-terms/v0` の `params` に置く。
+- In MCP, placed in a tool's `_meta` as `io.github.saketoshi/service-terms`.
+- In A2A, placed in `params` of the Agent Card extension `https://github.com/saketoshi/avatar-protocol/ext/service-terms/v0`.
 
 ```json mcp-tool
 {
@@ -40,19 +40,19 @@
 }
 ```
 
-規則:
+Rules:
 
-- `model` は `free` か `simulated` だけ。実際の通貨は v0 では無効とする。
-- 金額は文字列で書く。模擬通貨の単位は `mock_credit` で、0以上の整数を表す文字列（`0` か、先頭が0でない数字の並び）だけを認める。小数、符号、指数、空白を含むものは拒否し、丸めない。この規則は結果の記録の `charged` にも使う。
-- 項目が欠けている、知らない値がある、期限切れ、のどれかなら**使わない**。無料と推測しない。
-- 条件は相手の自己申告である。実行基盤は開始前に `maxAmount` を予算から確保し、`maxSeconds` で自分から打ち切る。確保は一か所で順番に行い、同時実行で予算を超えないようにする。
-- `description` などの文章は信用しない入力として扱い、許可の判断に使わない。
+- `model` is only `free` or `simulated`. Real currency is invalid in v0.
+- Amounts are written as strings. The unit of the mock currency is `mock_credit`, and only strings representing an integer of 0 or more (`0`, or a sequence of digits that does not start with 0) are accepted. Anything containing decimals, signs, exponents or spaces is rejected, not rounded. The same rule applies to `charged` in the record of a result.
+- If a field is missing, has an unknown value, or is expired, **do not use the service**. Do not guess that it is free.
+- Terms are the other party's own statement. Before starting, the runtime reserves `maxAmount` from the budget, and it cuts off by itself at `maxSeconds`. Reservations are made one at a time in a single place, so that concurrent runs do not exceed the budget.
+- Text such as `description` is treated as untrusted input and is not used for permission decisions.
 
-## 3. 招待（invitation）
+## 3. Invitation (invitation)
 
-拡張URI: `https://github.com/saketoshi/avatar-protocol/ext/invitation/v0`
+Extension URI: `https://github.com/saketoshi/avatar-protocol/ext/invitation/v0`
 
-招く側がA2Aのクライアント、招かれる側がサーバーになる。**Task一つが「招かれた側の参加」一回**を表す。
+The inviting side is the A2A client and the invited side is the server. **One Task represents one "participation of the invited side".**
 
 ```json a2a-message
 {
@@ -76,22 +76,22 @@
 }
 ```
 
-| 起きたこと | A2Aの状態 | 補足 |
+| What happened | A2A state | Note |
 |---|---|---|
-| 受け取り、検討中 | `SUBMITTED` | 招かれた側の持ち主の承認待ちもここに含める |
-| 条件を相談したい | `INPUT_REQUIRED` | |
-| 参加を決めた | `WORKING` と `decision: accepted` | 状態だけで承諾とみなさない |
-| 断った | `REJECTED` | 理由は任意。答えなくてよい |
-| 終わった | `COMPLETED` と結果の記録 | |
-| 招かれた側が途中で抜けた | `CANCELED` | 招かれた側が自分のTaskの状態を変える |
-| 招いた側が取り消した | `CANCELED` | 招いた側が `CancelTask` を送る |
-| 返事の期限が過ぎた | `REJECTED` | 無返答を承諾とみなさない |
+| Received, under consideration | `SUBMITTED` | Waiting for approval by the invited side's owner is included here |
+| Wants to discuss the terms | `INPUT_REQUIRED` | |
+| Decided to take part | `WORKING` and `decision: accepted` | Do not take the state alone as acceptance |
+| Declined | `REJECTED` | A reason is optional. No answer is required |
+| Finished | `COMPLETED` and the record of the result | |
+| The invited side left partway | `CANCELED` | The invited side changes the state of its own Task |
+| The inviting side withdrew | `CANCELED` | The inviting side sends `CancelTask` |
+| The reply deadline passed | `REJECTED` | Do not take silence as acceptance |
 
-持ち主の承認待ちに `AUTH_REQUIRED` は使わない。A2Aでは「認可の手配を依頼元に頼む」状態なので、招いた側に承認を頼むことになってしまう。
+`AUTH_REQUIRED` is not used for waiting for the owner's approval. In A2A it is the state of "asking the requester to arrange authorization", so it would amount to asking the inviting side for approval.
 
-招待は1件ごとに独立させ、断った相手への再招待の回数は受け手が制限する。断ったことを他者に公開しない。
+Each invitation is independent, and the receiving side limits how many times someone who declined can be invited again. The fact of declining is not disclosed to others.
 
-### 決定と許可を分ける
+### Separate the decision from the permission
 
 ```json plain
 {
@@ -105,25 +105,25 @@
 }
 ```
 
-- `decidedBy` はアバターの好みによる選択、`authorizedBy` は許可の出どころ（`owner-policy` は事前の方針、`owner-explicit` は個別の承認）を示す。
-- `authorizedBy` は記録であり、**受け手はこれを証明として扱わない**。証明が必要ならアクセストークンを検証する。
-- 許可がなければ、アバターが望んでも `accepted` を送らない。
+- `decidedBy` shows a choice by the avatar's preference, and `authorizedBy` shows where the permission came from (`owner-policy` is a policy set in advance, `owner-explicit` is individual approval).
+- `authorizedBy` is a record, and **the receiving side does not treat it as proof**. If proof is needed, verify the access token.
+- Without permission, `accepted` is not sent even if the avatar wants it.
 
-## 4. 許可と取り消し
+## 4. Permission and withdrawal
 
-- 持ち主の許可は、宛先、できること、予算、期限を限定したOAuthのアクセストークンで表す。持ち主本人のトークンを渡さない。
-- 受け取ったトークンを別の相手へ転送しない。次の相手には、範囲を同じか狭くした別のトークンを得る。
-- トークンはA2AやMCPの本文、招待、記録、人格データ、LLMの入力に入れない。
-- 有効期限は短くする。初期値の案は5分で、試用で見直す。
-- 取り消したら、実行基盤が先に自分の動作を止め、その後で相手に知らせる。相手の停止は保証されないので、相手の応答を待たない。知らせ方は立場で異なる。
-  - 招いた側（クライアント）: 相手が持つTaskに `CancelTask` を送る。
-  - 招かれた側（サーバー）: 参加のTaskは自分が持っているので、自分で `CANCELED` に変える。招いた側には、購読中の更新、プッシュ通知、`GetTask` の応答のどれかで伝わる。
-  - MCPで使っている活動: 進行中の要求かTaskを取り消す。
-- 同じ端末の中だけの試作では、トークンの代わりに実行基盤の方針判定を使ってよい。ただし判定は人格の外に置く。
+- The owner's permission is expressed as an OAuth access token limited in audience, allowed actions, budget and expiry. The owner's own token is not handed over.
+- A received token is not forwarded to another party. For the next party, obtain a separate token with the same or a narrower scope.
+- Tokens are not put in A2A or MCP bodies, invitations, records, personality data or LLM input.
+- Expiry is short. The proposed initial value is 5 minutes, to be reviewed in trial use.
+- On withdrawal, the runtime first stops its own operation and then tells the other party. The other party stopping is not guaranteed, so do not wait for its response. How to tell it depends on the role.
+  - Inviting side (client): send `CancelTask` for the Task the other party holds.
+  - Invited side (server): it holds the participation Task itself, so it changes it to `CANCELED` itself. The inviting side learns of this through an update it subscribes to, a push notification, or the response to `GetTask`.
+  - Activities used over MCP: cancel the request or Task in progress.
+- In a prototype that stays within one device, the runtime's policy decision may be used instead of a token. The decision must still be placed outside the personality.
 
-## 5. 結果の記録（experience-receipt）
+## 5. Record of a result (experience-receipt)
 
-活動の事実を観察した**主催者**が出す。参加者は自分で書かない。A2AではTaskの成果物、MCPでは `structuredContent` で渡す。
+It is issued by the **organizer**, who observed the facts of the activity. Participants do not write it themselves. In A2A it is passed as a Task artifact, and in MCP in `structuredContent`.
 
 ```json a2a-artifact
 {
@@ -153,76 +153,76 @@
 }
 ```
 
-- `outcome` は `completed`、`left`、`canceled`、`failed` のどれか。
-- 会話の本文、性格の値、感情、持ち主の情報は入れない。
-- `companions` は一緒に参加した相手。その活動の中で本人に見えていた仮名だけを書き、別の活動や運営者で使うIDは書かない。相手が公開を望まない場合や、第三者へ見せる場合は空にする。
-- `activityVersion` は参加した時点の活動や商品の版。発行者が決める文字列で、大小は比べず、同じかどうかだけを見る。
-- `charged` は、記録を出す時点で返却を差し引いた確定額。返却の内訳は入れず、Marketなどの台帳に持つ。記録を出した後に返却した場合は、`supersedes` を使った訂正の記録を出す。
-- `charged` が開始前に確保した `maxAmount` を超える、または単位が違う場合は、受け手の実行基盤は記録を捨てずに残し、精算とその相手への以後の送信を止めて、持ち主に知らせる。
-- `time.clock` は `simulated`（世界の中の時刻）か `wall`（実時刻、RFC 3339）。模擬の時刻は、その世界の開始からの秒数を整数で書く。`day03T19:30` のような表示用の形は主催者が変換してから渡す。模擬の時刻を、実時刻や許可の期限の計算には使わない。
-- 受け取った実時刻は、受け手の実行基盤が手元の記録に付ける。主催者の記録には足さない。
-- `receiptId` は、発行者の中で一意な文字列なら形を問わない。同じ実行を再現したら同じ値、別の実行や分岐なら違う値にする。重複は `issuer` と `receiptId` の組で見分け、同じ組で中身が違えば拒否する。
-- 訂正は、新しい記録の `supersedes` に元の `receiptId` を書いて行う。元の記録は書き換えない。
-- 主催者から直接、認証された通信で受け取る場合は署名なしでよい。第三者へ見せる場合だけJWSで署名する。
-- 署名が示すのは「主催者がこう記録した」ことだけで、内容が真実であることや、アバターが楽しんだことは示さない。
-- `result.value` も信用しない入力である。Genome へ渡す前に、`schema` で検査する。
+- `outcome` is one of `completed`, `left`, `canceled`, `failed`.
+- Conversation text, personality values, emotions and information about the owner are not included.
+- `companions` are those who took part together. Write only the pseudonyms the subject could see within that activity, and not IDs used in other activities or with other operators. Leave it empty if a companion does not want to be disclosed, or when showing the record to a third party.
+- `activityVersion` is the version of the activity or item at the time of taking part. It is a string decided by the issuer; do not compare larger or smaller, only whether it is the same.
+- `charged` is the final amount after subtracting refunds as of when the record is issued. The breakdown of refunds is not included and is kept in the ledger of Market or whoever holds it. If a refund is made after the record is issued, issue a correcting record using `supersedes`.
+- If `charged` exceeds the `maxAmount` reserved before starting, or the unit differs, the receiving runtime keeps the record instead of discarding it, stops settlement and any further sending to that party, and tells the owner.
+- `time.clock` is `simulated` (time within the world) or `wall` (real time, RFC 3339). Simulated time is written as an integer number of seconds from the start of that world. Display forms such as `day03T19:30` are converted by the organizer before being passed. Simulated time is not used to compute real time or the expiry of permission.
+- The real time of receipt is attached by the receiving runtime to its own record. It is not added to the organizer's record.
+- `receiptId` can have any form as long as it is a unique string within the issuer. It is the same value when the same run is reproduced, and a different value for a different run or branch. Duplicates are recognized by the pair of `issuer` and `receiptId`; if the content differs for the same pair, reject it.
+- A correction is made by writing the original `receiptId` in `supersedes` of a new record. The original record is not rewritten.
+- When received directly from the organizer over authenticated communication, no signature is needed. Sign with JWS only when showing it to a third party.
+- The signature shows only that "the organizer recorded it this way". It does not show that the content is true or that the avatar enjoyed it.
+- `result.value` is untrusted input too. Check it against `schema` before passing it to Genome.
 
-### Genomeへの取り込み
+### Taking it into Genome
 
-Genomeの[データ案 draft-0](https://github.com/saketoshi/avatar-genome/pull/1)（未確定）との対応。変換は受け取った側の実行基盤が行う。
+This is the mapping to Genome's [data draft draft-0](https://github.com/saketoshi/avatar-genome/pull/1) (not final). The conversion is done by the runtime on the receiving side.
 
-| 結果の記録 | Genomeの `outcome` | 補足 |
+| Record of a result | Genome's `outcome` | Note |
 |---|---|---|
-| `issuer` と `receiptId` | `outcome_id` | 二つを組み合わせ、発行者が違うIDの衝突を防ぐ |
-| `issuer` | `issuer` | 認証結果と一致したものだけ |
-| `time.endedAt` | `sim_time` | `simulated` ならそのまま写す。`wall` なら、実行基盤が模擬の時刻に対応付ける |
-| `outcome` | `status` | `completed`→`done`、`left`→`left`、`canceled`→`cancelled`、`failed`→`failed` |
-| `result.value` | `facts` | `schema` の検査後 |
-| `charged.amount` | `cost_spent` | 2節の規則で検査し、整数へ変える。単位は `mock_credit` だけ |
-| `activityVersion` | なし | 必要なら `facts` に入れる。扱いはGenomeが決める |
-| `companions` | なし | `event.participants` に入れる |
-| なし | `proposal_id`、`option_id` | 外へは出さず、実行基盤が `invitationId` から引く |
+| `issuer` and `receiptId` | `outcome_id` | Combine the two to prevent collisions of IDs from different issuers |
+| `issuer` | `issuer` | Only those that match the authentication result |
+| `time.endedAt` | `sim_time` | Copied as is if `simulated`. If `wall`, the runtime maps it to simulated time |
+| `outcome` | `status` | `completed`->`done`, `left`->`left`, `canceled`->`cancelled`, `failed`->`failed` |
+| `result.value` | `facts` | After checking against `schema` |
+| `charged.amount` | `cost_spent` | Check by the rules in section 2 and convert to an integer. The unit is `mock_credit` only |
+| `activityVersion` | None | Put it in `facts` if needed. Genome decides how to handle it |
+| `companions` | None | Put it in `event.participants` |
+| None | `proposal_id`, `option_id` | Not sent out; the runtime looks them up from `invitationId` |
 
-Genomeの `denied`（許可されず実行しなかった）は、活動が起きていないので結果の記録を作らない。
+For Genome's `denied` (not run because it was not permitted), no record of a result is made, because the activity did not take place.
 
-## 6. 二重実行と失敗
+## 6. Double execution and failure
 
-A2Aの場合:
+For A2A:
 
-- 受け手は「認証された送り手」と `messageId` の組で重複を見分け、同じ内容なら同じTaskを返す。内容が違えば拒否する。
-- 送り手は再送のとき `messageId` を変えない。
-- 記憶する期間は、招待の期限か24時間の長いほうを初期値の案とする。
+- The receiving side recognizes duplicates by the pair of "authenticated sender" and `messageId`, and returns the same Task if the content is the same. If the content differs, it rejects.
+- The sender does not change `messageId` when resending.
+- The proposed initial value for how long to remember is the longer of the invitation's deadline and 24 hours.
 
-MCPの場合:
+For MCP:
 
-- MCPの要求IDは再送のたびに変わり、二重実行の防止には使えない。
-- MCPの[変更点一覧](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2026-07-28/changelog.mdx)は、応答が途切れた要求を新しい要求IDで出し直すよう求めている。通信としてはそのとおりだが、このプロファイルは費用や記録が二重に生じることを避けるため、出し直してよい道具を下の例外に絞る。
-- サーバーは切断を取り消しとして扱うが、その前に実行を終えていることもある。
-- そのため、応答を失った `tools/call` は、**自動では再送しない。** 確保した予算は、結果が分かるまで戻さない。
-- 例外は二つ。読むだけか繰り返しても影響がないと、信頼できるサーバーが示す道具（`readOnlyHint`、`idempotentHint`）と、道具の入力に `operationId` があり、同じ値なら最初の結果を返すと決めている道具。
-- 費用や記録が生じる活動を World や Market が作るときは、`operationId` を必須の入力にする。
+- MCP request IDs change with every resend and cannot be used to prevent double execution.
+- MCP's [changelog](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2026-07-28/changelog.mdx) asks that a request whose response was cut off be reissued with a new request ID. That is right as communication, but to avoid costs or records arising twice, this profile limits the tools that may be reissued to the exceptions below.
+- The server treats a disconnection as cancellation, but it may have finished running before that.
+- Therefore a `tools/call` whose response was lost is **not resent automatically.** The reserved budget is not returned until the result is known.
+- There are two exceptions. Tools that a trusted server indicates are read-only or have no effect when repeated (`readOnlyHint`, `idempotentHint`), and tools that have `operationId` in their input and are defined to return the first result for the same value.
+- When World or Market makes an activity that incurs a cost or a record, `operationId` is a mandatory input.
 
-共通:
+Common to both:
 
-- 権限や条件が不正なときは再送しない。上の条件で再送できる通信の失敗だけ、間隔を広げて回数を限って再送する。
+- Do not resend when permission or terms are invalid. Resend only communication failures that the conditions above allow, with increasing intervals and a limited number of attempts.
 
-## 7. 版
+## 7. Versions
 
-拡張のURIに版（`/v0`）を含める。意味が変わる変更ではURIを変える。知らない版は使わず、拡張なしの通常の応答に戻る。その場合、招待は受けない。
+The extension URI includes the version (`/v0`). A change that alters the meaning changes the URI. An unknown version is not used, and we go back to a normal response without the extension. In that case the invitation is not accepted.
 
-## 8. 各リポジトリへの依頼
+## 8. Requests to each repository
 
-| 相手 | 必要なこと |
+| To | What is needed |
 |---|---|
-| avatar-runtime | 予算の確保、期限での打ち切り、停止、トークンの保管を人格の外で行う。上の決定と許可を別々に記録する |
-| avatar-world | 結果の記録を、LLMの文章ではなく世界の状態から作る |
-| avatar-genome | 結果の記録を記憶に取り込む入口、複製と継続の定義、人格データに秘密情報を入れない検査 |
-| avatar-market | 模擬カタログの条件を2の項目で書いてみて、過不足を返す |
+| avatar-runtime | Reserve the budget, cut off at the deadline, stop, and store tokens, all outside the personality. Record the decision and the permission above separately |
+| avatar-world | Make the record of a result from the state of the world, not from LLM text |
+| avatar-genome | An entry point for taking the record of a result into memory, a definition of copying and continuity, a check that no secrets go into personality data |
+| avatar-market | Try writing the terms of the mock catalog with the fields in section 2, and report what is missing or superfluous |
 
-## 9. P1を始める条件
+## 9. Conditions for starting P1
 
-1. Runtime に、招待を受けて方針判定まで行う試作の入口がある。
-2. World に、結果を機械で出せる活動が一つある。
-3. A2A 1.1、MCP Tasks、AAuthの最新版を見直した。
+1. Runtime has a prototype entry point that receives an invitation and goes as far as the policy decision.
+2. World has one activity that can output its result by machine.
+3. The latest versions of A2A 1.1, MCP Tasks and AAuth have been reviewed.
 
-最初の試験は、別々に作った二つの実行基盤で、招待、辞退、承諾、途中退出、取り消し、再送を行う。成功しても「規格として安定した」とは言わない。
+The first test uses two separately built runtimes and covers invitation, declining, acceptance, leaving partway, withdrawal and resending. Even if it succeeds, we do not say "it is stable as a standard".

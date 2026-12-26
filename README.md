@@ -4,6 +4,16 @@ Interoperability and service-exchange semantics for AI avatars.
 
 **Status: planning / research charter only.** No implementation or validation is claimed.
 
+## P0の結果（2026-12-26）
+
+新しい通信規格は作らない。アバター同士はA2A、サービスの利用はMCPを使い、独自に決めるのは小さなデータ項目だけにする。
+
+- [既存規格の比較](docs/research/STANDARDS_MAP.md)
+- [足りない部分の洗い出し](docs/research/GAP_ANALYSIS.md)
+- [ADR 0001: 新しい規格を作らない](docs/adr/0001-profiles-over-new-protocol.md)（提案）
+- [連携プロファイル草案](docs/design/PROFILE_DRAFT.md)
+- [脅威の整理](docs/design/THREAT_MODEL.md)
+
 ## 開発方針
 
 P2 — 具体的な利用ケースから既存規格の不足を確認し、必要な場合のみ拡張する。

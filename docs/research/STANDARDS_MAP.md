@@ -1,100 +1,100 @@
-# 既存規格の比較（P0）
+# Comparison of existing standards (P0)
 
-調査日: 2026-12-26。各仕様は下表の版の原文を読んで確認した。例外は最後の「確認できていないこと」に書いた。
+Survey date: 2026-12-26. Each specification was checked by reading the original text of the version in the table below. Exceptions are listed at the end under "What we could not confirm".
 
-## 結論
+## Conclusion
 
-- アバター同士のやり取りは **A2A**、アバターがサービスや遊びを使うときは **MCP** で足りる。新しい通信規格は作らない。
-- **WebMCP** は、人とAIがブラウザの画面を共有する場面を中心にした規格。ブラウザ画面のない完全自律の用途は対象外と明記している。
-- **AP2** は支払いの規格で、初期範囲では使わない。ただし「許可の範囲を機械で確かめ、結果に受領書を返す」という考え方は参考になる。
-- 身元と委任は OAuth 系の既存規格を使う。AIエージェント向けのまとめ（AIMS、AAuth）はどちらも草案なので、依存せず追跡する。
+- **A2A** is enough for exchanges between avatars, and **MCP** for avatars using services and activities. We create no new communication standard.
+- **WebMCP** centers on situations where a person and an AI share a browser screen. It states explicitly that fully autonomous use without a browser screen is out of scope.
+- **AP2** is a payment standard and is not used in the initial scope. Its idea of "checking the scope of permission by machine and returning a receipt for the result" is still a useful reference.
+- For identity and delegation we use existing standards of the OAuth family. The compilations for AI agents (AIMS, AAuth) are both drafts, so we track them without depending on them.
 
-## 1. 中心になる4規格
+## 1. The 4 central standards
 
 | | MCP | A2A | WebMCP | AP2 |
 |---|---|---|---|---|
-| 役割 | AIが道具やデータを使う | エージェント同士が仕事を頼む | Webページがブラウザ内のAIに道具を見せる | エージェントによる支払いの許可と証拠 |
-| 確認した版 | [2026-07-28](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2026-07-28/changelog.mdx) | [v1.0.1](https://github.com/a2aproject/A2A/blob/main/CHANGELOG.md)（2026-05-26）。v1.1.0-rcあり | [Community Group草案](https://github.com/webmachinelearning/webmcp)（`33c77fa`、2026-12-23） | [v0.2.0](https://github.com/google-agentic-commerce/AP2/blob/main/CHANGELOG.md)（2026-04-28） |
-| 成熟度 | 正式版。本体仕様の機能は、廃止まで原則12か月以上の猶予がある（重大な脆弱性では90日まで短縮できる）。拡張は対象外 | 正式版。ただし公式に昇格した拡張はまだ0件 | 草案。W3C標準ではない | 1.0前。標準化は [FIDO Alliance](https://fidoalliance.org/fido-alliance-to-develop-standards-for-trusted-ai-agent-interactions/) に移った |
-| 実装 | 公式SDK多数（Pythonは2.4.1で確認） | 公式SDKは Python、Go、JS、Java、.NET、Rust（Pythonは1.4.1で確認） | Chrome 149とEdge 150で試験提供。Opera、ChatGPTデスクトップ版が対応（[実装状況](https://github.com/webmachinelearning/webmcp/blob/main/implementation-status.md)） | 参照実装あり |
-| ライセンス | MITからApache-2.0へ移行中。仕様への新しい寄稿もApache-2.0。仕様を除く文書はCC-BY-4.0 | Apache-2.0 | W3C Software and Document License | Apache-2.0 |
-| 本プロジェクトでの扱い | **採用**（アバター→サービス） | **採用**（アバター↔アバター） | 保留（人向け画面を作るときだけ） | 対象外（考え方だけ参照） |
+| Role | An AI uses tools and data | Agents ask each other for work | A web page shows tools to the AI in the browser | Permission and evidence for payments by agents |
+| Version checked | [2026-07-28](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2026-07-28/changelog.mdx) | [v1.0.1](https://github.com/a2aproject/A2A/blob/main/CHANGELOG.md) (2026-05-26). v1.1.0-rc exists | [Community Group draft](https://github.com/webmachinelearning/webmcp) (`33c77fa`, 2026-12-23) | [v0.2.0](https://github.com/google-agentic-commerce/AP2/blob/main/CHANGELOG.md) (2026-04-28) |
+| Maturity | Final. Features of the core specification have, as a rule, at least 12 months' notice before removal (can be shortened to 90 days for serious vulnerabilities). Extensions are not covered | Final. But 0 extensions have been promoted to official so far | Draft. Not a W3C standard | Before 1.0. Standardization has moved to the [FIDO Alliance](https://fidoalliance.org/fido-alliance-to-develop-standards-for-trusted-ai-agent-interactions/) |
+| Implementations | Many official SDKs (Python checked at 2.4.1) | Official SDKs for Python, Go, JS, Java, .NET, Rust (Python checked at 1.4.1) | Offered as a trial in Chrome 149 and Edge 150. Opera and the ChatGPT desktop app support it ([implementation status](https://github.com/webmachinelearning/webmcp/blob/main/implementation-status.md)) | Reference implementation exists |
+| License | Moving from MIT to Apache-2.0. New contributions to the specification are also Apache-2.0. Documents other than the specification are CC-BY-4.0 | Apache-2.0 | W3C Software and Document License | Apache-2.0 |
+| In this project | **Adopt** (avatar -> service) | **Adopt** (avatar <-> avatar) | On hold (only when building screens for people) | Out of scope (ideas for reference only) |
 
-### MCP: 今回の設計に効く点
+### MCP: points that matter for this design
 
-- 2026-07-28版で接続の状態管理がなくなり、要求ごとに版と能力を送る方式になった。旧版（2025-11-25以前）の知識で設計すると食い違う。
-- 長い処理は本体から外れ、[Tasks拡張](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/seps/2663-tasks-extension.md)（Beta）になった。取り消しは「協力ベース」で、サーバーに止める義務はない。
-- 外部の出来事で起動する [Events拡張](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/seps/3415-events-extension.md)（Beta）ができた。新着記事や招待の通知に使える。
-- 独自の情報は `_meta` に置ける。道具の注釈は、信頼できるサーバーのもの以外は信用してはならないと定めている。
-- 道具の定義に、費用、所要時間、解約条件の欄はない（スキーマを検索して確認）。
+- The 2026-07-28 version removed connection state management and moved to sending the version and capabilities with every request. Designing from knowledge of older versions (2025-11-25 and earlier) leads to mismatches.
+- Long processing left the core and became the [Tasks extension](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/seps/2663-tasks-extension.md) (Beta). Cancellation is "cooperative"; the server has no obligation to stop.
+- There is now an [Events extension](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/seps/3415-events-extension.md) (Beta) that launches on external events. It can be used to notify of new articles or invitations.
+- Our own information can be placed in `_meta`. The specification says that tool annotations must not be trusted unless they come from a trusted server.
+- Tool definitions have no fields for cost, duration or cancellation terms (confirmed by searching the schema).
 
-### A2A: 今回の設計に効く点
+### A2A: points that matter for this design
 
-- 仕事（Task）には、受付、作業中、入力待ち、認可待ち、完了、失敗、取り消し、**拒否** の状態がある。招待と辞退はこの状態で表せる。
-- 認可待ち（`AUTH_REQUIRED`）で得た認可について、範囲、表現、有効期間、取り消しの意味は「**定義しない**」と明記している（[仕様](https://github.com/a2aproject/A2A/blob/main/docs/specification.md) 7.6.4）。
-- 誰の代理で動いているかを示す欄は、本体にはない（[第三者の分析](https://insights.bostonidentity.com/research/a2a-protocol-2026-05-28-a2a-protocol)も同じ指摘）。
-- `messageId` は必須だが、それを使った重複の検出は任意（3.3.1）。
-- Agent Cardには署名を付けられる。
-- 拡張はURIで識別し、誰でも定義できる（[拡張の説明](https://github.com/a2aproject/A2A/blob/main/docs/topics/extensions.md)）。
-- 関連する実験段階の拡張: [CRATB-Auth](https://github.com/a2aproject/experimental-ext-cratb-auth)（責任者と結び付いた身元証明）、[Structured Input](https://github.com/a2aproject/experimental-ext-structured-input)（型付きの追加入力）、[OID4VP In-Task Authorization](https://github.com/a2aproject/experimental-ext-oid4vp-auth)（認可待ちの間の証明の受け渡し。上の空白に最も近い）。
+- A Task has states for submitted, working, waiting for input, waiting for authorization, completed, failed, canceled and **rejected**. Invitations and declining can be expressed with these.
+- For authorization obtained while waiting for authorization (`AUTH_REQUIRED`), it states explicitly that the scope, representation, validity period and meaning of revocation are "**not defined**" ([specification](https://github.com/a2aproject/A2A/blob/main/docs/specification.md) 7.6.4).
+- The core has no field showing on whose behalf an agent is acting (a [third-party analysis](https://insights.bostonidentity.com/research/a2a-protocol-2026-05-28-a2a-protocol) makes the same point).
+- `messageId` is mandatory, but using it to detect duplicates is optional (3.3.1).
+- An Agent Card can be signed.
+- Extensions are identified by URI and anyone can define one ([about extensions](https://github.com/a2aproject/A2A/blob/main/docs/topics/extensions.md)).
+- Related experimental extensions: [CRATB-Auth](https://github.com/a2aproject/experimental-ext-cratb-auth) (proof of identity tied to a responsible party), [Structured Input](https://github.com/a2aproject/experimental-ext-structured-input) (typed additional input), [OID4VP In-Task Authorization](https://github.com/a2aproject/experimental-ext-oid4vp-auth) (passing proofs while waiting for authorization; the closest to the gap above).
 
-### WebMCP: 採用しない理由
+### WebMCP: why we do not adopt it
 
-[説明書](https://github.com/webmachinelearning/webmcp/blob/main/README.md)の「対象外」に、ブラウザ画面のない完全自律の処理と、サーバー側連携の置き換えが挙げられている。一方、人向けに用意した道具をヘッドレスで使うことは目標に含まれる。サーバー同士でつなぐ今回の用途にはMCPのほうが合うため、採用しない。人が一緒に見る画面を World や Market が作る段階になったら再検討する。
+"Out of scope" in the [explainer](https://github.com/webmachinelearning/webmcp/blob/main/README.md) lists fully autonomous processing without a browser screen and replacing server-side integration. On the other hand, using tools prepared for people headlessly is among its goals. MCP suits our use, which connects server to server, so we do not adopt WebMCP. We reconsider it when World or Market reaches the stage of building screens that people watch together.
 
-### AP2: 借りる考え方
+### AP2: ideas to borrow
 
-- 利用者が確認した内容に署名し、使える条件を機械で検査できる形で付ける。**知らない条件は不合格**として扱う。
-- 検証した側が、成功でも失敗でも署名付きの受領書を返す。
-- 許可を出す画面は、AIではない決まった処理で動かす。
-- 支払いの許可は、性格や一般の行動の許可を意味しない。
+- The user signs what they confirmed, and the conditions for use are attached in a form a machine can check. **Unknown conditions are treated as a failure.**
+- The verifying side returns a signed receipt for both success and failure.
+- The screen that grants permission runs on fixed, non-AI processing.
+- Permission to pay does not mean permission for personality or for behavior in general.
 
-## 2. 身元と委任
+## 2. Identity and delegation
 
-| 規格 | 状態（確認日時点） | 使いどころ |
+| Standard | Status (as of the survey date) | Where it helps |
 |---|---|---|
-| OAuth 2.0系（RFC 8693、8707、9396、9449、9700） | RFCとして発行済み | 委任、宛先の限定、細かい権限、盗用対策。**これを基礎にする** |
-| [AIMS](https://datatracker.ietf.org/doc/draft-ietf-wimse-aims/)（draft-ietf-wimse-aims-01） | IETF WG草案、情報提供目的。2026-11-02付 | 既存規格の組み合わせ方。画面での確認だけでは認可にならない、LLMに資格情報を触らせない、監査の最低7項目など、実行基盤の指針になる |
-| [AAuth Protocol 1.0 draft 00](https://openid.net/specs/aauth-protocol-1_0.html) | OpenID Foundation WG草案。2026-12-06付 | 人が選んだサーバーが、組織をまたぐ許可をまとめて扱う。方向は近いが、移管直後で変わりやすい |
-| [ID-JAG](https://datatracker.ietf.org/doc/draft-ietf-oauth-identity-assertion-authz-grant/) | IETF WG草案 | 組織のログイン基盤による一括管理。MCPの[企業向け認可拡張](https://github.com/modelcontextprotocol/ext-auth)が使っている |
-| [Delegate SD-JWT](https://datatracker.ietf.org/doc/draft-ietf-oauth-delegate-sd-jwt/) | IETF WG草案 -00 | 許可の連鎖の証明。個人が取り消しを広く知らせるのは難しいと自ら認め、短い有効期限を勧めている |
-| SSF / CAEP / RISC 1.0、AuthZEN 1.0 | OpenIDの最終仕様 | 取り消しの通知、方針判定の問い合わせ |
+| OAuth 2.0 family (RFC 8693, 8707, 9396, 9449, 9700) | Published as RFCs | Delegation, audience restriction, fine-grained permission, protection against theft. **This is our foundation** |
+| [AIMS](https://datatracker.ietf.org/doc/draft-ietf-wimse-aims/) (draft-ietf-wimse-aims-01) | IETF WG draft, informational. Dated 2026-11-02 | How to combine existing standards. A guide for runtimes: confirmation on a screen alone is not authorization, do not let the LLM touch credentials, at least 7 audit items, and more |
+| [AAuth Protocol 1.0 draft 00](https://openid.net/specs/aauth-protocol-1_0.html) | OpenID Foundation WG draft. Dated 2026-12-06 | A server the person chose handles permissions across organizations together. The direction is close, but it has just been transferred and is likely to change |
+| [ID-JAG](https://datatracker.ietf.org/doc/draft-ietf-oauth-identity-assertion-authz-grant/) | IETF WG draft | Central management by an organization's login infrastructure. Used by MCP's [enterprise authorization extension](https://github.com/modelcontextprotocol/ext-auth) |
+| [Delegate SD-JWT](https://datatracker.ietf.org/doc/draft-ietf-oauth-delegate-sd-jwt/) | IETF WG draft -00 | Proof of a chain of permissions. It admits that it is hard for an individual to announce revocation widely, and recommends short expiry |
+| SSF / CAEP / RISC 1.0, AuthZEN 1.0 | OpenID final specifications | Notifying revocation, querying policy decisions |
 
-一覧の出発点には [Agent Identity Standards Map 2026](https://startwithidentity.com/reports/agent-identity-standards-map-2026/)（2026-10-30時点）を使った。
+The [Agent Identity Standards Map 2026](https://startwithidentity.com/reports/agent-identity-standards-map-2026/) (as of 2026-10-30) was the starting point for this list.
 
-**重要な空白:** AIMSの識別子は、一つの管理範囲の中で一意と定義される。AAuthの識別子は提供者のドメインに結び付く。どちらも、アバターが別の運営者へ引っ越したときに「同じ個体」であり続ける方法を定めていない。
+**An important gap:** an AIMS identifier is defined as unique within one administrative scope. An AAuth identifier is tied to the provider's domain. Neither defines how an avatar stays "the same individual" when it moves to another operator.
 
-## 3. 人格と記憶の持ち運び
+## 3. Portability of personality and memory
 
-| 形式 | 版と状態 | 評価 |
+| Format | Version and status | Assessment |
 |---|---|---|
-| [Agent File (.af)](https://github.com/letta-ai/agent-file) | Apache-2.0。更新中 | Letta向け。設定と記憶を一つにまとめる。書き出すとき秘密情報を空にする点は参考になる。長期記憶の一部（Passages）は未対応 |
-| [Character Card V3](https://github.com/kwaroran/character-card-spec-v3) | MIT系。最終更新2024-07 | 会話キャラクターの交換用。画像にJSONを埋める。変化の履歴や根拠は対象外 |
-| [Soul Spec](https://github.com/clawsouls/soulspec) | v0.5、コードはApache-2.0 | 文章ファイル中心の人格配布。主に一社が主導 |
-| [Soul Protocol](https://github.com/sshekhar563/soul-protocol) | v0.4.0、MIT | 性格5因子、価値観、記憶、変化、署名付き履歴まで含み、内容はGenomeに最も近い。普及は確認できていない |
-| [AI Catalog](https://github.com/Agent-Card/ai-catalog) | v0.9（1.0の候補版） | 人格の形式ではなく、A2AやMCPの部品を一覧で公開し、出どころを署名で示す仕組み |
+| [Agent File (.af)](https://github.com/letta-ai/agent-file) | Apache-2.0. Being updated | For Letta. Bundles settings and memory. Emptying secrets on export is a useful reference. Part of long-term memory (Passages) is not supported |
+| [Character Card V3](https://github.com/kwaroran/character-card-spec-v3) | MIT family. Last updated 2024-07 | For exchanging chat characters. Embeds JSON in an image. Does not cover history of change or evidence |
+| [Soul Spec](https://github.com/clawsouls/soulspec) | v0.5, code is Apache-2.0 | Distributes personality mainly as text files. Led mainly by one company |
+| [Soul Protocol](https://github.com/sshekhar563/soul-protocol) | v0.4.0, MIT | Includes the 5 personality factors, values, memory, change and signed history; its content is the closest to Genome. Adoption could not be confirmed |
+| [AI Catalog](https://github.com/Agent-Card/ai-catalog) | v0.9 (candidate for 1.0) | Not a personality format but a mechanism that publishes a list of A2A and MCP components and shows their origin by signature |
 
-どれも事実上の標準ではない。中身の形式を決めるのは avatar-genome の担当で、本リポジトリは運び方だけを扱う。Soul Protocol は Genome 側で比較対象に入れるとよい。
+None is a de facto standard. Deciding the format of the content is avatar-genome's responsibility; this repository deals only with how it is carried. Genome would do well to include Soul Protocol among its comparisons.
 
-## 4. 商取引の規格に既にあるもの
+## 4. What commerce standards already have
 
-- [UCP](https://github.com/Universal-Commerce-Protocol/ucp)（2026-08-25版）: 価格、返品と保証の条件（種類と説明文）、データ利用と連絡への購入者の同意。定期購入の更新と解約条件は、この版にはなく、次版の草案（main）にある。
-- [ACP（Agentic Commerce Protocol）](https://github.com/agentic-commerce-protocol/agentic-commerce-protocol)（2026-04-17版）: 決済手続き、取り消し理由の伝達。
-- [x402](https://github.com/x402-foundation/x402): HTTP上の支払い。署名付きの提示と受領の拡張がある。
+- [UCP](https://github.com/Universal-Commerce-Protocol/ucp) (version 2026-08-25): prices, return and warranty terms (type and description), the buyer's consent to data use and contact. Subscription renewal and cancellation terms are not in this version; they are in the draft of the next version (main).
+- [ACP (Agentic Commerce Protocol)](https://github.com/agentic-commerce-protocol/agentic-commerce-protocol) (version 2026-04-17): checkout procedure, conveying the reason for cancellation.
+- [x402](https://github.com/x402-foundation/x402): payment over HTTP. Has extensions for signed offers and receipts.
 
-これらは「人のために物を買う」ための規格で、「アバター自身が体験を使う」ことは扱わない。Market が実際の売買へ進む段階では、独自項目ではなくUCPへの対応付けを先に検討する。
+These are standards for "buying things for people" and do not deal with "the avatar itself using an experience". When Market moves to actual buying and selling, it should first consider mapping to UCP rather than fields of its own.
 
-## 5. 結果の記録と同意の記録
+## 5. Records of results and records of consent
 
-- 行動の署名付き記録は個人提出の草案が乱立している。例: [ACTA receipts](https://datatracker.ietf.org/doc/draft-farley-acta-signed-receipts/)（-04）、[Agent Audit Record](https://datatracker.ietf.org/doc/draft-gilda-audit-agent-audit-record/)（-04）。IETFの承認を受けたものではない。どれかに決めるのは早い。
-- 「記録は行動した本人ではなく、受け手が書くべき」という[提案](https://arxiv.org/html/2606.04193v1)（査読前の論文）は、World の「事実はLLMの語りではなく世界が決める」という方針と合う。
-- 人の個人データへの同意には [ISO/IEC TS 27560をDPVで表す手引き](https://w3c-cg.github.io/dpv/guides/consent-27560.html)がある。W3C標準ではなくCommunity Groupの報告書。合成データだけを使う間は不要。
+- Signed records of actions are crowded with individual drafts. Examples: [ACTA receipts](https://datatracker.ietf.org/doc/draft-farley-acta-signed-receipts/) (-04), [Agent Audit Record](https://datatracker.ietf.org/doc/draft-gilda-audit-agent-audit-record/) (-04). They are not endorsed by the IETF. It is too early to settle on one.
+- The [proposal](https://arxiv.org/html/2606.04193v1) (a paper before peer review) that "the record should be written by the receiving side, not by the one who acted" matches World's policy that "facts are decided by the world, not by the LLM's narrative".
+- For consent to the use of people's personal data there is a [guide to expressing ISO/IEC TS 27560 in DPV](https://w3c-cg.github.io/dpv/guides/consent-27560.html). It is a Community Group report, not a W3C standard. It is not needed while only synthetic data is used.
 
-## 確認できていないこと
+## What we could not confirm
 
-- 各SDKを使った実際の相互接続は試していない。確認したのは文書とスキーマ、文書中の例の形式だけ。
-- AAuth 1.0は通読していない。全文を語句で検索し、提供者を替えても同じ個体と示す手順は見つからなかった。
-- ACTA、ID-JAG、SSF、AuthZENは、本文を通読せず概要と状態だけを確認した。
-- RFC本文は今回読み直していない。
-- OASF（AGNTCY、v1.2.0）は、存在と更新状況だけを確認した。
-- 計画書のロードマップにある「ACP」は、Agentic Commerce Protocol と Agent Communication Protocol のどちらを指すか書かれていない。
+- We have not tried actual interoperation with the SDKs. We checked only the documents, the schemas and the format of the examples in the documents.
+- We did not read AAuth 1.0 from start to finish. We searched the full text by term and found no procedure for showing that it is the same individual after changing provider.
+- For ACTA, ID-JAG, SSF and AuthZEN we checked only the overview and status, without reading the body.
+- We did not reread the RFC texts this time.
+- For OASF (AGNTCY, v1.2.0) we checked only that it exists and how it is being updated.
+- The plan's roadmap mentions "ACP" without saying whether it means the Agentic Commerce Protocol or the Agent Communication Protocol.

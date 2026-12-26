@@ -1,56 +1,56 @@
-# 足りない部分の洗い出し（P0）
+# What is missing (P0)
 
-調査日: 2026-12-26。根拠は [STANDARDS_MAP.md](STANDARDS_MAP.md)。
+Survey date: 2026-12-26. The grounds are in [STANDARDS_MAP.md](STANDARDS_MAP.md).
 
-## 結論
+## Conclusion
 
-必要なこと14件のうち、5件は既存規格のまま足りる。6件は既存規格の「使い方の取り決め」で足りる。本当に欠けているのは3件で、うち2件は小さなデータ項目、残り1件（引っ越し後も同じ個体と示す方法）は今は作らない。
+Of 14 needs, 5 are met by existing standards as they are. 6 are met by an "agreement on how to use" existing standards. Only 3 are truly missing: 2 of them are small data fields, and the remaining 1 (a way to show it is the same individual after moving) is not built now.
 
-## 判定表
+## Verdicts
 
-判定: **足りる** = そのまま使う。**取り決め** = 規格の余地を埋める約束だけ要る。**不足** = 該当する項目が見つからない。
+Verdict: **Enough** = use as is. **Agreement** = only a convention that fills the room the standard leaves. **Missing** = no corresponding field was found.
 
-| # | 必要なこと | 判定 | 使うもの | 残る作業 |
+| # | Need | Verdict | What we use | Remaining work |
 |---|---|---|---|---|
-| 1 | 通信、長い処理、途中経過 | 足りる | A2A Task、MCP Tasks | なし |
-| 2 | 版の交渉 | 足りる | `A2A-Version`、`A2A-Extensions`、MCPの要求ごとの版 | なし |
-| 3 | 能力の公開と発見 | 足りる | Agent Card、`server/discover`、必要ならAI Catalog | なし |
-| 4 | 通信相手の認証 | 足りる | TLS、OAuth、Agent Cardの署名 | なし |
-| 5 | 持ち主からの委任 | 取り決め | OAuth（`sub`は持ち主、`client_id`はエージェント） | A2A本体に代理の欄がないため、トークンで運ぶと決める |
-| 6 | 許可の取り消し | 取り決め | 短い有効期限、トークン失効、必要ならSSF | 取り消しから停止までの上限時間を決める |
-| 7 | サービスの条件（費用、時間、必要データ、解約） | **不足** | 置き場所はMCP `_meta` とA2A拡張 | 小さな共通項目を決める |
-| 8 | 招待、辞退、条件の相談、退出 | 取り決め | A2A Taskの状態と拡張 | 状態の読み方と招待のデータ項目を決める |
-| 9 | 「やりたい」と「やってよい」の区別 | 取り決め | 既存の認可と、A2Aの状態 | 二つを別の項目で記録する |
-| 10 | 体験の結果の記録 | **不足** | 署名はJWSなど既存のもの | 中身の最小項目を決める |
-| 11 | 二重実行の防止と再送 | 取り決め | A2A `messageId`、MCPは道具の入力 | `messageId` による重複の検出がA2Aでは任意なので必須にする。MCPは共通の仕組みがないため、道具ごとに `operationId` を持たせる |
-| 12 | 運営者をまたいで同じ個体と示す | **不足（大）** | 決まった方法なし | 今は作らない。需要を確かめてから検討 |
-| 13 | 人格の受け渡し | 取り決め | 一般のファイル配布、A2A Artifact | 形式はGenomeが決める |
-| 14 | 支払い | 足りる（対象外） | AP2、UCPなど | 初期範囲では使わない |
+| 1 | Communication, long processing, progress | Enough | A2A Task, MCP Tasks | None |
+| 2 | Version negotiation | Enough | `A2A-Version`, `A2A-Extensions`, MCP's per-request version | None |
+| 3 | Publishing and discovering capabilities | Enough | Agent Card, `server/discover`, AI Catalog if needed | None |
+| 4 | Authenticating the peer | Enough | TLS, OAuth, Agent Card signatures | None |
+| 5 | Delegation from the owner | Agreement | OAuth (`sub` is the owner, `client_id` the agent) | A2A itself has no field for acting on behalf of someone, so decide to carry it in the token |
+| 6 | Withdrawing permission | Agreement | Short expiry, token revocation, SSF if needed | Decide the maximum time from withdrawal to stop |
+| 7 | Service terms (cost, time, required data, cancellation) | **Missing** | Placed in MCP `_meta` and an A2A extension | Decide a small set of common fields |
+| 8 | Invitation, declining, discussing terms, leaving | Agreement | A2A Task states and an extension | Decide how to read the states and the invitation's data fields |
+| 9 | Telling "wants to" from "is allowed to" | Agreement | Existing authorization and A2A states | Record the two in separate fields |
+| 10 | Record of an experience's result | **Missing** | Existing signatures such as JWS | Decide the minimum fields of the content |
+| 11 | Preventing double execution, and resending | Agreement | A2A `messageId`; for MCP, tool input | Duplicate detection by `messageId` is optional in A2A, so make it mandatory. MCP has no common mechanism, so each tool carries an `operationId` |
+| 12 | Showing it is the same individual across operators | **Missing (large)** | No established method | Not built now. Consider after confirming demand |
+| 13 | Handing over a personality | Agreement | Ordinary file distribution, A2A Artifact | Genome decides the format |
+| 14 | Payment | Enough (out of scope) | AP2, UCP and others | Not used in the initial scope |
 
-## 不足3件の詳細
+## Details of the 3 missing items
 
-### 7. サービスの条件
+### 7. Service terms
 
-MCPの道具にもA2Aの能力紹介にも、費用、所要時間、データの使い道、解約条件の欄はない。UCPには価格と返品条件があり、解約条件も次版の草案にあるが、買い物の注文が前提で、「模擬予算でパズルを遊ぶ」場面に使うには重い。
+Neither MCP tools nor A2A capability descriptions have fields for cost, duration, use of data or cancellation terms. UCP has prices and return terms, and cancellation terms are in the draft of its next version, but it assumes shopping orders and is too heavy for a case such as "play a puzzle on a mock budget".
 
-このため、説明文に自由に書かれた条件をLLMが読んで判断することになる。読み間違いと、説明文に仕込まれた指示の両方に弱い。機械で読める少数の項目が必要になる。
+As a result, an LLM would have to read and judge terms written freely in descriptions. That is weak both against misreading and against instructions planted in descriptions. A small number of machine-readable fields is needed.
 
-ただし条件は**相手の自己申告**であり、上限を守らせるのは実行基盤の役目である。
+Terms are, however, **the other party's own statement**; enforcing the limit is the execution runtime's job.
 
-### 10. 体験の結果の記録
+### 10. Record of an experience's result
 
-既存の記録草案は「どの操作を許可し、何が起きたか」の監査を目的とする。「どの遊びに参加し、世界の規則上どう終わったか」を表す項目はない。Genome が経験から変化するには、語りではなく事実の記録が要る。
+Existing drafts for records aim at auditing "which operation was permitted and what happened". None has fields for "which activity it joined and how it ended under the rules of the world". For Genome to change through experience, it needs a record of facts, not a narrative.
 
-封筒（署名）は既存のものを使い、中身だけを決める。感想や感情は入れない。それは受け取った側の私的な記憶に属する。
+The envelope (signature) uses what exists, and only the content is defined. Impressions and emotions are not included. Those belong to the private memory of the receiving side.
 
-### 12. 引っ越し後の同一性
+### 12. Identity after moving
 
-既存の識別子は運営者の管理範囲やドメインに結び付く。Genome は複製（fork）もできるので、「同じ個体か」は技術だけでなく定義の問題でもある。
+Existing identifiers are tied to an operator's administrative scope or domain. Genome can also be copied (fork), so "is it the same individual?" is a question of definition as well as technology.
 
-今作らない理由は三つある。使う場面がまだない。複製と継続の定義は Genome の研究待ちである。AIMSとAAuthが動いている最中で、先に作ると二重になりやすい。当面は「識別子は運営者の中だけで有効」とし、引っ越しは新しい個体として扱う。
+There are three reasons not to build it now. There is no use for it yet. The definition of copying and continuity awaits Genome's research. AIMS and AAuth are in motion, and building first is likely to duplicate them. For the time being, "identifiers are valid only within an operator" and moving is treated as a new individual.
 
-## この判定が変わる条件
+## What would change these verdicts
 
-- World と Runtime の実験で、9や10の項目が実際には使われなかった場合は削る。
-- A2A 1.1か公式の拡張が、代理の表現や取り消しを定めた場合は、取り決めを捨てて乗り換える。
-- 14件は計画書から起こしたもので、実際の利用から得たものではない。独立した二つの実行基盤で試すまで、判定は仮のものである。
+- If the fields for 9 or 10 turn out not to be used in World and Runtime experiments, remove them.
+- If A2A 1.1 or an official extension defines acting on behalf of someone or revocation, drop our agreement and switch to it.
+- The 14 needs were drawn from the plan, not from actual use. The verdicts are provisional until they are tried on two independent runtimes.

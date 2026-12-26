@@ -5,7 +5,7 @@
 ## 結論
 
 - アバター同士のやり取りは **A2A**、アバターがサービスや遊びを使うときは **MCP** で足りる。新しい通信規格は作らない。
-- **WebMCP** は人がブラウザを見ている場面のための規格で、アバターだけで動く用途は対象外と明記している。
+- **WebMCP** は、人とAIがブラウザの画面を共有する場面を中心にした規格。ブラウザ画面のない完全自律の用途は対象外と明記している。
 - **AP2** は支払いの規格で、初期範囲では使わない。ただし「許可の範囲を機械で確かめ、結果に受領書を返す」という考え方は参考になる。
 - 身元と委任は OAuth 系の既存規格を使う。AIエージェント向けのまとめ（AIMS、AAuth）はどちらも草案なので、依存せず追跡する。
 
@@ -15,9 +15,9 @@
 |---|---|---|---|---|
 | 役割 | AIが道具やデータを使う | エージェント同士が仕事を頼む | Webページがブラウザ内のAIに道具を見せる | エージェントによる支払いの許可と証拠 |
 | 確認した版 | [2026-07-28](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2026-07-28/changelog.mdx) | [v1.0.1](https://github.com/a2aproject/A2A/blob/main/CHANGELOG.md)（2026-05-26）。v1.1.0-rcあり | [Community Group草案](https://github.com/webmachinelearning/webmcp)（`33c77fa`、2026-12-23） | [v0.2.0](https://github.com/google-agentic-commerce/AP2/blob/main/CHANGELOG.md)（2026-04-28） |
-| 成熟度 | 正式版。廃止まで最低12か月の猶予を定めている | 正式版。ただし公式に昇格した拡張はまだ0件 | 草案。W3C標準ではない | 1.0前。標準化は [FIDO Alliance](https://fidoalliance.org/fido-alliance-to-develop-standards-for-trusted-ai-agent-interactions/) に移った |
+| 成熟度 | 正式版。本体仕様の機能は、廃止まで原則12か月以上の猶予がある（重大な脆弱性では90日まで短縮できる）。拡張は対象外 | 正式版。ただし公式に昇格した拡張はまだ0件 | 草案。W3C標準ではない | 1.0前。標準化は [FIDO Alliance](https://fidoalliance.org/fido-alliance-to-develop-standards-for-trusted-ai-agent-interactions/) に移った |
 | 実装 | 公式SDK多数（Pythonは2.4.1で確認） | 公式SDKは Python、Go、JS、Java、.NET、Rust（Pythonは1.4.1で確認） | Chrome 149とEdge 150で試験提供。Opera、ChatGPTデスクトップ版が対応（[実装状況](https://github.com/webmachinelearning/webmcp/blob/main/implementation-status.md)） | 参照実装あり |
-| ライセンス | MITからApache-2.0へ移行中。文書はCC-BY-4.0 | Apache-2.0 | W3C Software and Document License | Apache-2.0 |
+| ライセンス | MITからApache-2.0へ移行中。仕様への新しい寄稿もApache-2.0。仕様を除く文書はCC-BY-4.0 | Apache-2.0 | W3C Software and Document License | Apache-2.0 |
 | 本プロジェクトでの扱い | **採用**（アバター→サービス） | **採用**（アバター↔アバター） | 保留（人向け画面を作るときだけ） | 対象外（考え方だけ参照） |
 
 ### MCP: 今回の設計に効く点
@@ -31,16 +31,16 @@
 ### A2A: 今回の設計に効く点
 
 - 仕事（Task）には、受付、作業中、入力待ち、認可待ち、完了、失敗、取り消し、**拒否** の状態がある。招待と辞退はこの状態で表せる。
-- 認可の範囲、表現、有効期間、取り消しの意味は「**定義しない**」と明記している（[仕様](https://github.com/a2aproject/A2A/blob/main/docs/specification.md) 7.6.4）。
+- 認可待ち（`AUTH_REQUIRED`）で得た認可について、範囲、表現、有効期間、取り消しの意味は「**定義しない**」と明記している（[仕様](https://github.com/a2aproject/A2A/blob/main/docs/specification.md) 7.6.4）。
 - 誰の代理で動いているかを示す欄は、本体にはない（[第三者の分析](https://insights.bostonidentity.com/research/a2a-protocol-2026-05-28-a2a-protocol)も同じ指摘）。
-- 同じ依頼を二度送ったときの扱いは「冪等にしてもよい」で、必須ではない（3.3.1）。
+- `messageId` は必須だが、それを使った重複の検出は任意（3.3.1）。
 - Agent Cardには署名を付けられる。
 - 拡張はURIで識別し、誰でも定義できる（[拡張の説明](https://github.com/a2aproject/A2A/blob/main/docs/topics/extensions.md)）。
-- 関連する実験段階の拡張: [CRATB-Auth](https://github.com/a2aproject/experimental-ext-cratb-auth)（責任者と結び付いた身元証明）、[Structured Input](https://github.com/a2aproject/experimental-ext-structured-input)（型付きの追加入力）。
+- 関連する実験段階の拡張: [CRATB-Auth](https://github.com/a2aproject/experimental-ext-cratb-auth)（責任者と結び付いた身元証明）、[Structured Input](https://github.com/a2aproject/experimental-ext-structured-input)（型付きの追加入力）、[OID4VP In-Task Authorization](https://github.com/a2aproject/experimental-ext-oid4vp-auth)（認可待ちの間の証明の受け渡し。上の空白に最も近い）。
 
 ### WebMCP: 採用しない理由
 
-[説明書](https://github.com/webmachinelearning/webmcp/blob/main/README.md)の「対象外」に、ブラウザ画面のない完全自律の処理と、サーバー側連携の置き換えが挙げられている。人が一緒に見る画面を World や Market が作る段階になったら再検討する。
+[説明書](https://github.com/webmachinelearning/webmcp/blob/main/README.md)の「対象外」に、ブラウザ画面のない完全自律の処理と、サーバー側連携の置き換えが挙げられている。一方、人向けに用意した道具をヘッドレスで使うことは目標に含まれる。サーバー同士でつなぐ今回の用途にはMCPのほうが合うため、採用しない。人が一緒に見る画面を World や Market が作る段階になったら再検討する。
 
 ### AP2: 借りる考え方
 
@@ -78,9 +78,9 @@
 
 ## 4. 商取引の規格に既にあるもの
 
-- [UCP](https://github.com/Universal-Commerce-Protocol/ucp)（2026-08-25版）: 価格、定期購入の更新と解約条件、返品条件、購入者の同意。買い物に限れば、サービス条件の多くが既にある。
-- [ACP（Agentic Commerce Protocol）](https://github.com/agentic-commerce-protocol/agentic-commerce-protocol)（2026-04-17版）: 決済手続き、取り消し理由の提案。
-- [x402](https://github.com/coinbase/x402): HTTP上の支払い。署名付きの提示と受領の拡張がある。
+- [UCP](https://github.com/Universal-Commerce-Protocol/ucp)（2026-08-25版）: 価格、返品と保証の条件（種類と説明文）、データ利用と連絡への購入者の同意。定期購入の更新と解約条件は、この版にはなく、次版の草案（main）にある。
+- [ACP（Agentic Commerce Protocol）](https://github.com/agentic-commerce-protocol/agentic-commerce-protocol)（2026-04-17版）: 決済手続き、取り消し理由の伝達。
+- [x402](https://github.com/x402-foundation/x402): HTTP上の支払い。署名付きの提示と受領の拡張がある。
 
 これらは「人のために物を買う」ための規格で、「アバター自身が体験を使う」ことは扱わない。Market が実際の売買へ進む段階では、独自項目ではなくUCPへの対応付けを先に検討する。
 
@@ -93,7 +93,7 @@
 ## 確認できていないこと
 
 - 各SDKを使った実際の相互接続は試していない。確認したのは文書とスキーマ、文書中の例の形式だけ。
-- AAuth 1.0は後半（取り消しの節を含む）を読めていない。「引っ越しの方法がない」は読めた範囲での判断。
+- AAuth 1.0は通読していない。全文を語句で検索し、提供者を替えても同じ個体と示す手順は見つからなかった。
 - ACTA、ID-JAG、SSF、AuthZENは、本文を通読せず概要と状態だけを確認した。
 - RFC本文は今回読み直していない。
 - OASF（AGNTCY、v1.2.0）は、存在と更新状況だけを確認した。

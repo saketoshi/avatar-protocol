@@ -134,15 +134,13 @@
       "data": {
         "type": "experience-receipt",
         "version": "0",
-        "receiptId": "8c1e2f64-3b0c-4b59-8a53-2f4f7c1f9a10",
+        "receiptId": "run-20261227-a:000184",
         "issuer": "https://world.example",
         "subject": "a-91be",
         "companions": ["a-7f3c"],
         "activity": "https://world.example/activities/puzzle-42",
         "invitationId": "inv-001",
-        "startedAt": "2026-12-27T01:00:04Z",
-        "endedAt": "2026-12-27T01:03:51Z",
-        "simTime": "day03T19:30",
+        "time": {"clock": "simulated", "startedAt": "day03T19:00", "endedAt": "day03T19:30"},
         "outcome": "completed",
         "result": {"schema": "https://world.example/schemas/puzzle-result/v1", "value": {"linesCleared": 12}},
         "charged": {"amount": "3", "unit": "mock-credit"},
@@ -156,7 +154,9 @@
 - `outcome` は `completed`、`left`、`canceled`、`failed` のどれか。
 - 会話の本文、性格の値、感情、持ち主の情報は入れない。
 - `companions` は一緒に参加した相手。その活動の中で本人に見えていた仮名だけを書き、別の活動や運営者で使うIDは書かない。相手が公開を望まない場合や、第三者へ見せる場合は空にする。
-- `simTime` は世界の中の時刻。時計のない活動では省く。
+- `time.clock` は `simulated`（世界の中の時刻）か `wall`（実時刻、RFC 3339）。模擬の時刻は主催者が決めた形の文字列で、実時刻や期限の計算には使わない。
+- 受け取った実時刻は、受け手の実行基盤が手元の記録に付ける。主催者の記録には足さない。
+- `receiptId` は、発行者の中で一意な文字列なら形を問わない。同じ実行を再現したら同じ値、別の実行や分岐なら違う値にする。重複は `issuer` と `receiptId` の組で見分け、同じ組で中身が違えば拒否する。
 - 訂正は、新しい記録の `supersedes` に元の `receiptId` を書いて行う。元の記録は書き換えない。
 - 主催者から直接、認証された通信で受け取る場合は署名なしでよい。第三者へ見せる場合だけJWSで署名する。
 - 署名が示すのは「主催者がこう記録した」ことだけで、内容が真実であることや、アバターが楽しんだことは示さない。
@@ -168,9 +168,9 @@ Genomeの[データ案 draft-0](https://github.com/saketoshi/avatar-genome/blob/
 
 | 結果の記録 | Genomeの `outcome` | 補足 |
 |---|---|---|
-| `receiptId` | `outcome_id` | 重複の取り込みを防ぐ |
+| `issuer` と `receiptId` | `outcome_id` | 二つを組み合わせ、発行者が違うIDの衝突を防ぐ |
 | `issuer` | `issuer` | 認証結果と一致したものだけ |
-| `simTime` | `sim_time` | ない場合は実行基盤の時計で補う |
+| `time.endedAt` | `sim_time` | `clock` が `wall` なら、実行基盤が模擬の時刻に対応付ける |
 | `outcome` | `status` | `completed`→`done`、`canceled`→`cancelled`、`failed`→`failed` |
 | `result.value` | `facts` | `schema` の検査後 |
 | `charged.amount` | `cost_spent` | 文字列から数値へ変える |

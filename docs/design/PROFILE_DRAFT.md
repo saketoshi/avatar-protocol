@@ -29,7 +29,7 @@
       "version": "0",
       "termsId": "puzzle-basic-2026-12",
       "validUntil": "2027-01-31T00:00:00Z",
-      "cost": {"model": "simulated", "maxAmount": "3", "unit": "mock-credit"},
+      "cost": {"model": "simulated", "maxAmount": "3", "unit": "mock_credit"},
       "duration": {"typicalSeconds": 120, "maxSeconds": 300},
       "dataRequired": [
         {"category": "avatar-pseudonym", "purpose": "scoreboard", "retentionSeconds": 86400}
@@ -42,7 +42,8 @@
 
 規則:
 
-- 金額は文字列で書く。`model` は `free` か `simulated` だけ。実際の通貨は v0 では無効とする。
+- `model` は `free` か `simulated` だけ。実際の通貨は v0 では無効とする。
+- 金額は文字列で書く。模擬通貨の単位は `mock_credit` で、0以上の整数を表す文字列（`0` か、先頭が0でない数字の並び）だけを認める。小数、符号、指数、空白を含むものは拒否し、丸めない。この規則は結果の記録の `charged` にも使う。
 - 項目が欠けている、知らない値がある、期限切れ、のどれかなら**使わない**。無料と推測しない。
 - 条件は相手の自己申告である。実行基盤は開始前に `maxAmount` を予算から確保し、`maxSeconds` で自分から打ち切る。確保は一か所で順番に行い、同時実行で予算を超えないようにする。
 - `description` などの文章は信用しない入力として扱い、許可の判断に使わない。
@@ -139,11 +140,12 @@
         "subject": "a-91be",
         "companions": ["a-7f3c"],
         "activity": "https://world.example/activities/puzzle-42",
+        "activityVersion": "1",
         "invitationId": "inv-001",
         "time": {"clock": "simulated", "startedAt": 241200, "endedAt": 243000},
         "outcome": "completed",
         "result": {"schema": "https://world.example/schemas/puzzle-result/v1", "value": {"linesCleared": 12}},
-        "charged": {"amount": "3", "unit": "mock-credit"},
+        "charged": {"amount": "3", "unit": "mock_credit"},
         "supersedes": null
       }
     }
@@ -154,6 +156,9 @@
 - `outcome` は `completed`、`left`、`canceled`、`failed` のどれか。
 - 会話の本文、性格の値、感情、持ち主の情報は入れない。
 - `companions` は一緒に参加した相手。その活動の中で本人に見えていた仮名だけを書き、別の活動や運営者で使うIDは書かない。相手が公開を望まない場合や、第三者へ見せる場合は空にする。
+- `activityVersion` は参加した時点の活動や商品の版。発行者が決める文字列で、大小は比べず、同じかどうかだけを見る。
+- `charged` は、記録を出す時点で返却を差し引いた確定額。返却の内訳は入れず、Marketなどの台帳に持つ。記録を出した後に返却した場合は、`supersedes` を使った訂正の記録を出す。
+- `charged` が開始前に確保した `maxAmount` を超える、または単位が違う場合は、受け手の実行基盤が受け入れを止めて持ち主に知らせる。
 - `time.clock` は `simulated`（世界の中の時刻）か `wall`（実時刻、RFC 3339）。模擬の時刻は、その世界の開始からの秒数を整数で書く。`day03T19:30` のような表示用の形は主催者が変換してから渡す。模擬の時刻を、実時刻や許可の期限の計算には使わない。
 - 受け取った実時刻は、受け手の実行基盤が手元の記録に付ける。主催者の記録には足さない。
 - `receiptId` は、発行者の中で一意な文字列なら形を問わない。同じ実行を再現したら同じ値、別の実行や分岐なら違う値にする。重複は `issuer` と `receiptId` の組で見分け、同じ組で中身が違えば拒否する。
@@ -173,7 +178,8 @@ Genomeの[データ案 draft-0](https://github.com/saketoshi/avatar-genome/pull/
 | `time.endedAt` | `sim_time` | `simulated` ならそのまま写す。`wall` なら、実行基盤が模擬の時刻に対応付ける |
 | `outcome` | `status` | `completed`→`done`、`left`→`left`、`canceled`→`cancelled`、`failed`→`failed` |
 | `result.value` | `facts` | `schema` の検査後 |
-| `charged.amount` | `cost_spent` | 文字列から数値へ変える |
+| `charged.amount` | `cost_spent` | 2節の規則で検査し、整数へ変える。単位は `mock_credit` だけ |
+| `activityVersion` | なし | 必要なら `facts` に入れる。扱いはGenomeが決める |
 | `companions` | なし | `event.participants` に入れる |
 | なし | `proposal_id`、`option_id` | 外へは出さず、実行基盤が `invitationId` から引く |
 
